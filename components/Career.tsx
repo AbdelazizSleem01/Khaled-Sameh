@@ -95,11 +95,24 @@ export default function Career() {
 
   if (isLoading) {
     return (
-      <section className="py-20 bg-linear-to-br from-coffee-light to-amber-50">
-        <div className="container mx-auto px-4">
-          <div className="text-center">
-            <div className="loading loading-spinner loading-lg text-coffee-brown mb-4"></div>
-            <p className="text-coffee-dark text-lg">Loading Career...</p>
+      <section className="py-20 bg-linear-to-br from-white to-amber-50">
+        <div className="container mx-auto px-4 animate-pulse">
+          <div className="flex flex-col items-center mb-14 gap-3">
+            <div className="w-20 h-20 rounded-full bg-coffee-medium/25" />
+            <div className="h-10 w-64 rounded-xl bg-coffee-medium/25" />
+            <div className="h-4 w-80 max-w-full rounded bg-coffee-medium/20" />
+          </div>
+          <div className="max-w-4xl mx-auto space-y-6">
+            {[0, 1].map((i) => (
+              <div key={i} className="rounded-2xl bg-white/85 border-2 border-coffee-light p-6 space-y-4">
+                <div className="h-7 w-56 rounded bg-coffee-medium/25" />
+                <div className="h-5 w-40 rounded bg-coffee-medium/20" />
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="h-16 rounded-xl bg-coffee-light/50" />
+                  <div className="h-16 rounded-xl bg-coffee-light/50" />
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       </section>

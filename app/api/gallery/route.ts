@@ -4,6 +4,12 @@ import dbConnect from '@/lib/dbConnect'
 import Gallery from '@/models/Gallery'
 import { v2 as cloudinary } from 'cloudinary'
 import { authOptions } from '../auth/[...nextauth]/route'
+import {
+  validateImageFile,
+  CLOUDINARY_IMAGE_TRANSFORMATION,
+  PUBLIC_CACHE_HEADERS,
+  PRIVATE_NO_STORE_HEADERS,
+} from '@/lib/security'
 
 cloudinary.config({
   cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
@@ -14,8 +20,8 @@ cloudinary.config({
 export async function GET() {
   try {
     await dbConnect()
-    const gallery = await Gallery.find().sort({ createdAt: -1 })
-    return NextResponse.json(gallery)
+    const gallery = await Gallery.find().sort({ createdAt: -1 }).limit(100).lean()
+    return NextResponse.json(gallery, { headers: PUBLIC_CACHE_HEADERS })
   } catch (error) {
     console.error('Error fetching gallery:', error)
     return NextResponse.json(
@@ -29,51 +35,63 @@ export async function POST(request: NextRequest) {
   try {
     const session = await getServerSession(authOptions)
     if (!session) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+      return NextResponse.json(
+        { error: 'Unauthorized' },
+        { status: 401, headers: PRIVATE_NO_STORE_HEADERS }
+      )
     }
 
     await dbConnect()
     const formData = await request.formData()
-    const title = formData.get('title') as string
-    const image = formData.get('image') as File
+    const title = ((formData.get('title') as string) || '').trim()
+    const image = formData.get('image') as File | null
 
-    if (!title || !image) {
+    if (!title) {
       return NextResponse.json(
-        { error: 'Title and image are required' },
-        { status: 400 }
+        { error: 'Title is required' },
+        { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
       )
     }
 
-    // Convert image to buffer
+    const validation = validateImageFile(image)
+    if (!validation.valid || !image) {
+      return NextResponse.json(
+        { error: validation.error || 'Valid image is required' },
+        { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
+      )
+    }
+
     const bytes = await image.arrayBuffer()
     const buffer = Buffer.from(bytes)
 
-    // Upload to Cloudinary
-    const uploadResult = await new Promise((resolve, reject) => {
-      cloudinary.uploader.upload_stream(
-        {
-          resource_type: 'image',
-          folder: 'barista-portfolio/gallery'
-        },
-        (error, result) => {
-          if (error) reject(error)
-          else resolve(result)
-        }
-      ).end(buffer)
-    }) as any
+    const uploadResult = (await new Promise((resolve, reject) => {
+      cloudinary.uploader
+        .upload_stream(
+          {
+            resource_type: 'image',
+            folder: 'barista-portfolio/gallery',
+            transformation: CLOUDINARY_IMAGE_TRANSFORMATION,
+          },
+          (error, result) => {
+            if (error || !result) reject(error || new Error("Cloudinary upload failed"))
+            else resolve(result)
+          }
+        )
+        .end(buffer)
+    })) as { secure_url: string; public_id: string }
 
     const galleryItem = await Gallery.create({
-      title,
+      title: title.slice(0, 200),
       imageUrl: uploadResult.secure_url,
-      cloudinaryId: uploadResult.public_id
+      cloudinaryId: uploadResult.public_id,
     })
 
-    return NextResponse.json(galleryItem, { status: 201 })
+    return NextResponse.json(galleryItem, { status: 201, headers: PRIVATE_NO_STORE_HEADERS })
   } catch (error) {
     console.error('Error creating gallery item:', error)
     return NextResponse.json(
       { error: 'Failed to create gallery item' },
-      { status: 500 }
+      { status: 500, headers: PRIVATE_NO_STORE_HEADERS }
     )
   }
 }

@@ -17,9 +17,7 @@ export const metadata: Metadata = {
       { url: '/favicon-16x16.png', sizes: '16x16', type: 'image/png' },
       { url: '/favicon-32x32.png', sizes: '32x32', type: 'image/png' },
     ],
-    apple: [
-      { url: '/apple-touch-icon.png' },
-    ],
+    apple: [{ url: '/apple-touch-icon.png' }],
     other: [
       {
         rel: 'icon',
@@ -56,19 +54,15 @@ export default function RootLayout({
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-        <script src="//cdn.conveythis.com/javascript/conveythis.js?api_key=pub_b1dd0430348fc0f0c1b681d477ad8126"></script>
-
+        <script
+          defer
+          src="//cdn.conveythis.com/javascript/conveythis.js?api_key=pub_b1dd0430348fc0f0c1b681d477ad8126"
+        />
       </head>
       <body className={inter.className}>
         <SessionProvider>
-          <div className="pb-26">
-            <Navbar />
-          </div>
-
+          <Navbar />
           {children}
-
-
-
           <Footer />
         </SessionProvider>
       </body>

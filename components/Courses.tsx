@@ -75,20 +75,22 @@ export default function Courses() {
   if (loading) {
     return (
       <section id="courses" className="py-20 bg-linear-to-br from-amber-50 to-coffee-light">
-        <div className="container mx-auto px-4">
-          <div className="text-center">
-            <motion.div
-              initial={{ opacity: 0, scale: 0.8 }}
-              animate={{ opacity: 1, scale: 1 }}
-              className="inline-flex items-center justify-center w-20 h-20 bg-coffee-brown rounded-full mb-6"
-            >
-              <FaGraduationCap className="text-white text-2xl" />
-            </motion.div>
-            <h2 className="text-4xl font-bold text-center text-coffee-dark mb-12">
-              Coffee Courses
-            </h2>
-            <div className="loading loading-spinner loading-lg text-coffee-brown"></div>
-            <p className="text-coffee-dark mt-4">Loading courses...</p>
+        <div className="container mx-auto px-4 animate-pulse">
+          <div className="flex flex-col items-center mb-14 gap-3">
+            <div className="w-20 h-20 rounded-full bg-coffee-medium/25" />
+            <div className="h-10 w-64 rounded-xl bg-coffee-medium/25" />
+            <div className="h-4 w-80 max-w-full rounded bg-coffee-medium/20" />
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="h-72 rounded-2xl bg-white/85 border-2 border-coffee-light p-8 flex flex-col items-center gap-4">
+                <div className="w-16 h-16 rounded-2xl bg-coffee-medium/25" />
+                <div className="h-6 w-44 rounded bg-coffee-medium/25" />
+                <div className="h-4 w-full rounded bg-coffee-medium/15" />
+                <div className="h-4 w-3/4 rounded bg-coffee-medium/15" />
+                <div className="h-10 w-full rounded-xl bg-coffee-medium/20 mt-auto" />
+              </div>
+            ))}
           </div>
         </div>
       </section>

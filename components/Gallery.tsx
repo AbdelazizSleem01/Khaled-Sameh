@@ -180,11 +180,22 @@ export default function Gallery() {
 
   if (isLoading) {
     return (
-      <section className="py-20 bg-linear-to-br from-coffee-light to-amber-50">
-        <div className="container mx-auto px-4">
-          <div className="text-center">
-            <div className="loading loading-spinner loading-lg text-coffee-brown mb-4"></div>
-            <p className="text-coffee-dark text-lg">Loading Gallery...</p>
+      <section className="py-20 bg-linear-to-br from-white to-amber-50">
+        <div className="container mx-auto px-4 animate-pulse">
+          <div className="flex flex-col items-center mb-14 gap-3">
+            <div className="w-20 h-20 rounded-full bg-coffee-medium/25" />
+            <div className="h-10 w-56 rounded-xl bg-coffee-medium/25" />
+            <div className="h-4 w-80 max-w-full rounded bg-coffee-medium/20" />
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="rounded-xl bg-white/85 border-2 border-coffee-light overflow-hidden">
+                <div className="aspect-square bg-coffee-medium/20" />
+                <div className="p-4">
+                  <div className="h-4 w-3/4 rounded bg-coffee-medium/20" />
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       </section>
@@ -289,8 +300,7 @@ export default function Gallery() {
                         alt={gallery[currentIndex].title}
                         fill
                         className="object-contain rounded-2xl"
-                        priority
-                        loading="eager"
+                        sizes="(max-width: 1024px) 100vw, 896px"
                       />
 
                       {/* Overlay Info */}
@@ -356,6 +366,7 @@ export default function Gallery() {
                         alt={item.title}
                         fill
                         className="object-cover"
+                        sizes="64px"
                       />
                     </motion.button>
                   ))}
@@ -539,7 +550,7 @@ export default function Gallery() {
                   alt={selectedImage.title}
                   fill
                   className="object-contain"
-                  priority
+                  sizes="(max-width: 1280px) 100vw, 1200px"
                 />
               </div>
 

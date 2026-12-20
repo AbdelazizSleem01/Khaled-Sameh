@@ -1,0 +1,9 @@
+# *
+User-agent: *
+Allow: /
+
+# Host
+Host: https://khaled-sameh-com.vercel.app/
+
+# Sitemaps
+Sitemap: https://khaled-sameh-com.vercel.app/sitemap.xml

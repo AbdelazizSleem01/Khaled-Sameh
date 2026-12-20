@@ -138,11 +138,19 @@ export default function Certificates() {
 
   if (isLoading) {
     return (
-      <section className="py-20 bg-linear-to-br from-coffee-light to-amber-50">
-        <div className="container mx-auto px-4">
-          <div className="text-center">
-            <div className="loading loading-spinner loading-lg text-coffee-brown mb-4"></div>
-            <p className="text-coffee-dark text-lg">Loading Certificates...</p>
+      <section className="py-20 bg-linear-to-br from-white to-amber-50">
+        <div className="container mx-auto px-4 animate-pulse">
+          <div className="flex flex-col items-center mb-14 gap-3">
+            <div className="w-20 h-20 rounded-full bg-coffee-medium/25" />
+            <div className="h-10 w-72 rounded-xl bg-coffee-medium/25" />
+            <div className="h-4 w-80 max-w-full rounded bg-coffee-medium/20" />
+          </div>
+          <div className="max-w-2xl mx-auto rounded-2xl bg-white/85 border-2 border-coffee-light overflow-hidden">
+            <div className="h-80 lg:h-96 bg-coffee-medium/20" />
+            <div className="p-6 flex flex-col items-center gap-3">
+              <div className="h-7 w-64 rounded bg-coffee-medium/25" />
+              <div className="h-4 w-36 rounded bg-coffee-medium/20" />
+            </div>
           </div>
         </div>
       </section>
@@ -216,7 +224,7 @@ export default function Certificates() {
                           alt={certificates[currentIndex].title}
                           fill
                           className="object-contain p-8"
-                          priority
+                          sizes="(max-width: 768px) 100vw, 672px"
                         />
                       </figure>
                       <div className="card-body text-center p-6 lg:p-8">

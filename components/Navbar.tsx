@@ -1,6 +1,10 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import Link from 'next/link'
+import Image from 'next/image'
+import { usePathname } from 'next/navigation'
+import { useSession } from 'next-auth/react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   FaHome,
@@ -17,40 +21,65 @@ import {
   FaInstagram,
   FaLinkedin,
   FaYoutube,
-  FaCoffee,
-  FaEllipsisH
+  FaEllipsisH,
+  FaCogs,
 } from 'react-icons/fa'
-import Image from 'next/image'
 
 export default function Navbar() {
+  const pathname = usePathname()
+  const { status } = useSession()
+  const isAdminAuthenticated = status === 'authenticated'
+
   const [isOpen, setIsOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
   const [activeSection, setActiveSection] = useState('home')
   const [showMoreMenu, setShowMoreMenu] = useState(false)
 
-  useEffect(() => {
-    const handleScroll = () => {
-      setScrolled(window.scrollY > 50)
+  const hideNavbar = pathname?.startsWith('/admin') || pathname === '/login'
 
-      // تحديث القسم النشط
-      const sections = ['home', 'skills', 'courses', 'achievements', 'videos', 'gallery', 'certificates', 'career', 'contact']
-      const currentSection = sections.find(section => {
+  useEffect(() => {
+    if (hideNavbar) return
+    const handleScroll = () => {
+      setScrolled(window.scrollY > 40)
+
+      const sections = [
+        'home',
+        'skills',
+        'courses',
+        'achievements',
+        'videos',
+        'gallery',
+        'certificates',
+        'career',
+        'contact',
+      ]
+      const currentSection = sections.find((section) => {
         const element = document.getElementById(section)
         if (element) {
           const rect = element.getBoundingClientRect()
-          return rect.top <= 100 && rect.bottom >= 100
+          return rect.top <= 110 && rect.bottom >= 110
         }
         return false
       })
-
       if (currentSection) {
         setActiveSection(currentSection)
       }
     }
 
-    window.addEventListener('scroll', handleScroll)
+    window.addEventListener('scroll', handleScroll, { passive: true })
     return () => window.removeEventListener('scroll', handleScroll)
-  }, [])
+  }, [hideNavbar])
+
+  useEffect(() => {
+    if (!isOpen) return
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.body.style.overflow = prevOverflow
+    }
+  }, [isOpen])
+
+  if (hideNavbar) return null
 
   const navItems = [
     { name: 'Home', href: '#home', icon: FaHome, id: 'home', priority: true },
@@ -64,27 +93,27 @@ export default function Navbar() {
     { name: 'Contact', href: '#contact', icon: FaEnvelope, id: 'contact', priority: true },
   ]
 
-  const priorityItems = navItems.filter(item => item.priority)
-  const secondaryItems = navItems.filter(item => !item.priority)
+  const priorityItems = navItems.filter((item) => item.priority)
+  const secondaryItems = navItems.filter((item) => !item.priority)
 
   const socialLinks = [
     {
       icon: FaInstagram,
-      href: "https://www.instagram.com/khaledsameh37",
-      color: "hover:bg-pink-500 hover:text-white",
-      label: "Instagram"
+      href: 'https://www.instagram.com/khaledsameh37',
+      color: 'hover:bg-pink-500 hover:text-white',
+      label: 'Instagram',
     },
     {
       icon: FaLinkedin,
-      href: "https://www.linkedin.com/in/khaled-sameh-16a3bb257",
-      color: "hover:bg-blue-600 hover:text-white",
-      label: "LinkedIn"
+      href: 'https://www.linkedin.com/in/khaled-sameh-16a3bb257',
+      color: 'hover:bg-blue-600 hover:text-white',
+      label: 'LinkedIn',
     },
     {
       icon: FaYoutube,
-      href: "https://www.youtube.com/@khaledsameh1939",
-      color: "hover:bg-red-600 hover:text-white",
-      label: "YouTube"
+      href: 'https://www.youtube.com/@khaledsameh1939',
+      color: 'hover:bg-red-600 hover:text-white',
+      label: 'YouTube',
     },
   ]
 
@@ -100,129 +129,95 @@ export default function Navbar() {
 
   return (
     <>
-      <motion.nav
-        initial={{ y: -100 }}
-        animate={{ y: 0 }}
-        className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ${scrolled
-          ? 'bg-white/95 backdrop-blur-lg shadow-2xl shadow-coffee-brown/20 py-2 border-b border-coffee-light/30'
-          : 'bg-transparent py-3'
-          }`}
+      <nav
+        className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
+          scrolled
+            ? 'bg-white/95 backdrop-blur-lg shadow-lg shadow-coffee-brown/15 py-1.5 border-b border-coffee-light/40'
+            : 'bg-coffee-light/85 backdrop-blur-md py-2'
+        }`}
       >
-        <div className="max-w-7xl mx-auto px-4 py-3 sm:px-6 lg:px-3">
-          <div className="flex justify-between items-center h-14 lg:h-16">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+          <div className="flex justify-between items-center h-13 sm:h-16">
             {/* Logo */}
-            <motion.div
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-              className="flex items-center space-x-3 cursor-pointer shrink-0"
+            <button
+              type="button"
+              className="flex items-center gap-2.5 cursor-pointer shrink-0 text-left"
               onClick={() => scrollToSection('#home', 'home')}
             >
-              <div className="relative">
-                <div className="w-16 h-16 lg:w-16 lg:h-16 bg-linear-to-br from-coffee-brown to-amber-700 rounded-2xl flex items-center justify-center shadow-lg">
-                  <Image
-                    src="/logo.png"
-                    alt="Khaled Coffee Master Logo"
-                    width={50}
-                    height={50}
-                    className="object-contain rounded-md"
-                  />
-                </div>
-                <motion.div
-                  className="absolute inset-0 border-2 border-coffee-brown/30 rounded-2xl"
-                  animate={{ rotate: 360 }}
-                  transition={{ duration: 8, repeat: Infinity, ease: "linear" }}
+              <div className="w-10 h-10 sm:w-12 sm:h-12 bg-linear-to-br from-coffee-brown to-amber-700 rounded-xl flex items-center justify-center shadow-md shrink-0">
+                <Image
+                  src="/logo.png"
+                  alt="Khaled Coffee Master Logo"
+                  width={36}
+                  height={36}
+                  className="w-7 h-7 sm:w-9 sm:h-9 object-contain rounded-md"
                 />
               </div>
-              <div className="hidden sm:block">
-                <motion.h1
-                  initial={{ opacity: 0, x: -10 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  className="text-xl lg:text-2xl font-bold bg-linear-to-r from-coffee-dark to-coffee-brown bg-clip-text text-transparent"
-                >
+              <div>
+                <span className="block text-base sm:text-xl font-bold text-coffee-dark leading-tight">
                   Khaled
-                </motion.h1>
-                <motion.p
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  transition={{ delay: 0.1 }}
-                  className="text-xs text-coffee-medium -mt-1 font-medium"
-                >
+                </span>
+                <span className="block text-[11px] sm:text-xs text-coffee-medium font-medium -mt-0.5">
                   Coffee Master
-                </motion.p>
+                </span>
               </div>
-            </motion.div>
+            </button>
 
-            {/* Desktop Navigation - Priority Items Only */}
+            {/* Desktop Nav */}
             <div className="hidden lg:flex items-center space-x-1 flex-1 justify-center max-w-2xl">
-              {priorityItems.map((item, index) => (
-                <motion.button
+              {priorityItems.map((item) => (
+                <button
                   key={item.name}
+                  type="button"
                   onClick={() => scrollToSection(item.href, item.id)}
-                  className={`flex items-center space-x-2 px-4 py-2 rounded-xl transition-all duration-300 group relative shrink-0 ${activeSection === item.id
-                    ? 'text-coffee-brown bg-coffee-light/50 shadow-inner'
-                    : 'text-coffee-dark hover:text-coffee-brown hover:bg-coffee-light/30'
-                    }`}
-                  whileHover={{ y: -2 }}
-                  whileTap={{ scale: 0.95 }}
-                  initial={{ opacity: 0, y: -20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: index * 0.1 }}
+                  className={`flex items-center space-x-2 px-4 py-2 rounded-xl transition-colors relative shrink-0 ${
+                    activeSection === item.id
+                      ? 'text-coffee-brown bg-coffee-light/60'
+                      : 'text-coffee-dark hover:text-coffee-brown hover:bg-coffee-light/35'
+                  }`}
                 >
-                  <item.icon className={`text-lg transition-colors ${activeSection === item.id ? 'text-coffee-brown' : 'text-coffee-medium group-hover:text-coffee-brown'
-                    }`} />
+                  <item.icon className="text-base" />
                   <span className="font-semibold whitespace-nowrap">{item.name}</span>
-
-                  {activeSection === item.id && (
-                    <motion.div
-                      className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-1/2 h-0.5 bg-coffee-brown rounded-full"
-                      layoutId="activeSection"
-                      transition={{ type: "spring", stiffness: 300, damping: 30 }}
-                    />
-                  )}
-                </motion.button>
+                </button>
               ))}
 
-              {/* More Menu Dropdown */}
               {secondaryItems.length > 0 && (
                 <div className="relative">
-                  <motion.button
-                    onClick={() => setShowMoreMenu(!showMoreMenu)}
-                    className={`flex items-center space-x-2 px-4 py-2 rounded-xl transition-all duration-300 group relative ${showMoreMenu
-                      ? 'text-coffee-brown bg-coffee-light/50 shadow-inner'
-                      : 'text-coffee-dark hover:text-coffee-brown hover:bg-coffee-light/30'
-                      }`}
-                    whileHover={{ y: -2 }}
-                    whileTap={{ scale: 0.95 }}
+                  <button
+                    type="button"
+                    onClick={() => setShowMoreMenu((v) => !v)}
+                    className={`flex items-center space-x-2 px-4 py-2 rounded-xl transition-colors ${
+                      showMoreMenu
+                        ? 'text-coffee-brown bg-coffee-light/60'
+                        : 'text-coffee-dark hover:text-coffee-brown hover:bg-coffee-light/35'
+                    }`}
                   >
-                    <FaEllipsisH className="text-lg" />
+                    <FaEllipsisH className="text-base" />
                     <span className="font-semibold">More</span>
-                  </motion.button>
+                  </button>
 
                   <AnimatePresence>
                     {showMoreMenu && (
                       <motion.div
-                        initial={{ opacity: 0, y: 10, scale: 0.95 }}
+                        initial={{ opacity: 0, y: 8, scale: 0.96 }}
                         animate={{ opacity: 1, y: 0, scale: 1 }}
-                        exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                        className="absolute top-full right-0 mt-2 w-48 bg-white/95 backdrop-blur-lg rounded-xl shadow-2xl border border-coffee-light/30 py-2 z-50"
+                        exit={{ opacity: 0, y: 8, scale: 0.96 }}
+                        className="absolute top-full right-0 mt-2 w-48 bg-white rounded-xl shadow-2xl border border-coffee-light py-2 z-50"
                       >
-                        {secondaryItems.map((item, index) => (
-                          <motion.button
+                        {secondaryItems.map((item) => (
+                          <button
                             key={item.name}
+                            type="button"
                             onClick={() => scrollToSection(item.href, item.id)}
-                            className={`flex items-center space-x-3 w-full px-4 py-3 transition-all duration-200 group ${activeSection === item.id
-                              ? 'text-coffee-brown bg-coffee-light/30'
-                              : 'text-coffee-dark hover:text-coffee-brown hover:bg-coffee-light/20'
-                              }`}
-                            whileHover={{ x: 5 }}
-                            initial={{ opacity: 0, x: -10 }}
-                            animate={{ opacity: 1, x: 0 }}
-                            transition={{ delay: index * 0.05 }}
+                            className={`flex items-center space-x-3 w-full px-4 py-2.5 text-sm transition-colors ${
+                              activeSection === item.id
+                                ? 'text-coffee-brown bg-coffee-light/40 font-semibold'
+                                : 'text-coffee-dark hover:text-coffee-brown hover:bg-coffee-light/25'
+                            }`}
                           >
-                            <item.icon className={`text-lg transition-colors ${activeSection === item.id ? 'text-coffee-brown' : 'text-coffee-medium group-hover:text-coffee-brown'
-                              }`} />
-                            <span className="font-medium whitespace-nowrap">{item.name}</span>
-                          </motion.button>
+                            <item.icon className="text-base shrink-0" />
+                            <span className="whitespace-nowrap">{item.name}</span>
+                          </button>
                         ))}
                       </motion.div>
                     )}
@@ -231,179 +226,157 @@ export default function Navbar() {
               )}
             </div>
 
-            {/* Social Links - Desktop */}
-            <div className="hidden lg:flex items-center space-x-2 shrink-0">
-              {socialLinks.map((social, index) => (
-                <motion.a
+            {/* Desktop Socials + Authenticated Dashboard Button */}
+            <div className="hidden lg:flex items-center gap-2 shrink-0">
+              {socialLinks.map((social) => (
+                <a
                   key={social.href}
                   href={social.href}
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={social.label}
-                  className={`w-10 h-10 rounded-xl bg-coffee-light flex items-center justify-center text-coffee-dark transition-all duration-300 ${social.color} shadow-md hover:shadow-lg`}
-                  whileHover={{ scale: 1.1, y: -2 }}
-                  whileTap={{ scale: 0.95 }}
-                  initial={{ opacity: 0, scale: 0 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ delay: index * 0.2 }}
+                  className={`w-9 h-9 rounded-xl bg-coffee-light flex items-center justify-center text-coffee-dark transition-colors ${social.color} shadow-sm`}
                 >
-                  <social.icon className="text-lg" />
-                </motion.a>
+                  <social.icon className="text-base" />
+                </a>
               ))}
+
+              {isAdminAuthenticated && (
+                <Link
+                  href="/admin/dashboard"
+                  className="btn btn-sm bg-coffee-brown hover:bg-coffee-dark text-white border-none rounded-xl gap-1.5 ml-1"
+                >
+                  <FaCogs className="text-xs" />
+                  Dashboard
+                </Link>
+              )}
             </div>
 
-            {/* Mobile Menu Button */}
-            <motion.button
-              onClick={() => setIsOpen(!isOpen)}
-              className="lg:hidden w-10 h-10 flex items-center justify-center bg-coffee-light rounded-xl text-coffee-dark hover:bg-coffee-medium hover:text-white transition-colors shadow-md shrink-0"
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-              aria-label="Toggle menu"
-            >
-              {isOpen ? <FaTimes className="text-lg" /> : <FaBars className="text-lg" />}
-            </motion.button>
+            {/* Mobile Right Actions: Authenticated Admin Button + Hamburger */}
+            <div className="flex lg:hidden items-center gap-2 shrink-0">
+              {isAdminAuthenticated && (
+                <Link
+                  href="/admin/dashboard"
+                  className="btn btn-xs sm:btn-sm bg-coffee-brown hover:bg-coffee-dark text-white border-none rounded-lg gap-1 px-2.5"
+                >
+                  <FaCogs className="text-xs" />
+                  <span>Admin</span>
+                </Link>
+              )}
+
+              <button
+                type="button"
+                onClick={() => setIsOpen((v) => !v)}
+                className="w-10 h-10 flex items-center justify-center bg-white rounded-xl text-coffee-dark border border-coffee-light shadow-sm"
+                aria-label="Toggle menu"
+              >
+                {isOpen ? <FaTimes className="text-lg" /> : <FaBars className="text-lg" />}
+              </button>
+            </div>
           </div>
         </div>
+      </nav>
 
-        {/* Scroll Progress Bar */}
-        <motion.div
-          className="absolute bottom-0 left-0 right-0 h-0.5 bg-linear-to-r from-coffee-medium via-coffee-brown to-amber-700"
-          initial={{ scaleX: 0 }}
-          animate={{ scaleX: scrolled ? 1 : 0 }}
-          transition={{ duration: 0.3 }}
-        />
-      </motion.nav>
+      {/* Top Spacer (moves navbar padding inside Navbar so admin/login have 0 gap) */}
+      <div className="h-16 sm:h-20" aria-hidden="true" />
 
-      {/* Mobile Menu */}
+      {/* Full-Screen Mobile Menu Drawer */}
       <AnimatePresence>
         {isOpen && (
-          <>
-            {/* Backdrop */}
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40 lg:hidden"
-              onClick={() => setIsOpen(false)}
-            />
-
-            {/* Menu Panel */}
-            <motion.div
-              initial={{ x: '100%' }}
-              animate={{ x: 0 }}
-              exit={{ x: '100%' }}
-              transition={{ type: 'spring', damping: 30, stiffness: 300 }}
-              className="fixed top-0 right-0 h-full w-80 max-w-full bg-linear-to-b from-white to-amber-50 shadow-2xl z-50 lg:hidden overflow-y-auto border-l border-coffee-light/30"
-            >
-              {/* Header */}
-              <div className="p-6 border-b border-coffee-light/30 bg-white/80 backdrop-blur-sm">
-                <div className="flex items-center justify-between mb-6">
-                  <div className="flex items-center space-x-3">
-                    <div className="w-16 h-16 lg:w-16 lg:h-16 bg-linear-to-br from-coffee-brown to-amber-700 rounded-2xl flex items-center justify-center shadow-lg">
-                      <div className='relative'>
-
-                        <Image
-                          src="/logo.png"
-                          alt="Khaled Coffee Master Logo"
-                          width={50}
-                          height={50}
-                          className="object-contain rounded-md"
-                        />
-                      </div>
-                    </div>
-                    <motion.div
-                      className="absolute inset-0  rounded-2xl"
-                      animate={{ rotate: 360 }}
-                      transition={{ duration: 8, repeat: Infinity, ease: "linear" }}
-                    />
-
-                    <div>
-                      <h2 className="text-xl font-bold bg-linear-to-r from-coffee-dark to-coffee-brown bg-clip-text text-transparent">
-                        Khaled
-                      </h2>
-                      <p className="text-sm text-coffee-medium font-medium">Coffee Master</p>
-                    </div>
-                  </div>
-                  <motion.button
-                    onClick={() => setIsOpen(false)}
-                    className="w-10 h-10 flex items-center justify-center rounded-xl bg-coffee-light text-coffee-dark hover:bg-coffee-medium hover:text-white transition-colors shadow-md"
-                    whileHover={{ scale: 1.05 }}
-                    whileTap={{ scale: 0.95 }}
-                  >
-                    <FaTimes />
-                  </motion.button>
+          <motion.div
+            initial={{ opacity: 0, x: '100%' }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: '100%' }}
+            transition={{ type: 'tween', duration: 0.22 }}
+            className="fixed inset-0 h-dvh w-full z-[60] lg:hidden bg-linear-to-b from-white to-amber-50 overflow-y-auto overflow-x-hidden overscroll-contain flex flex-col"
+          >
+            {/* Drawer Header */}
+            <div className="px-4 py-4 border-b border-coffee-light bg-white/90 flex items-center justify-between shrink-0">
+              <div className="flex items-center gap-2.5">
+                <div className="w-10 h-10 bg-linear-to-br from-coffee-brown to-amber-700 rounded-xl flex items-center justify-center shadow-sm">
+                  <Image
+                    src="/logo.png"
+                    alt="Khaled Coffee Master Logo"
+                    width={32}
+                    height={32}
+                    className="w-7 h-7 object-contain rounded-md"
+                  />
                 </div>
-
-                {/* Social Links - Mobile */}
-                <div className="flex justify-center space-x-3">
-                  {socialLinks.map((social, index) => (
-                    <motion.a
-                      key={social.href}
-                      href={social.href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label={social.label}
-                      className={`w-12 h-12 rounded-xl bg-coffee-light flex items-center justify-center text-coffee-dark transition-all duration-300 ${social.color} shadow-md`}
-                      whileHover={{ scale: 1.1 }}
-                      whileTap={{ scale: 0.95 }}
-                      initial={{ opacity: 0, scale: 0 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      transition={{ delay: index * 0.1 }}
-                    >
-                      <social.icon className="text-xl" />
-                    </motion.a>
-                  ))}
+                <div>
+                  <h2 className="text-lg font-bold text-coffee-dark leading-tight">Khaled</h2>
+                  <p className="text-xs text-coffee-medium font-medium">Coffee Master</p>
                 </div>
               </div>
 
-              {/* Navigation Items */}
-              <div className="p-4">
-                {navItems.map((item, index) => (
-                  <motion.button
-                    key={item.name}
-                    onClick={() => scrollToSection(item.href, item.id)}
-                    className={`flex items-center space-x-4 w-full p-4 rounded-2xl transition-all duration-300 group mb-3 ${activeSection === item.id
-                      ? 'bg-coffee-light/50 text-coffee-brown shadow-inner'
-                      : 'text-coffee-dark hover:bg-coffee-light/30 hover:text-coffee-brown'
-                      }`}
-                    whileHover={{ x: 5 }}
-                    initial={{ opacity: 0, x: 50 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: index * 0.05 }}
-                  >
-                    <item.icon className={`text-xl transition-colors ${activeSection === item.id ? 'text-coffee-brown' : 'text-coffee-medium group-hover:text-coffee-brown'
-                      }`} />
-                    <span className="font-semibold text-lg">{item.name}</span>
+              <button
+                type="button"
+                onClick={() => setIsOpen(false)}
+                aria-label="Close menu"
+                className="w-10 h-10 flex items-center justify-center rounded-xl bg-coffee-light text-coffee-dark hover:bg-coffee-medium hover:text-white transition-colors"
+              >
+                <FaTimes />
+              </button>
+            </div>
 
-                    {activeSection === item.id && (
-                      <motion.div
-                        className="ml-auto w-2 h-2 bg-coffee-brown rounded-full"
-                        initial={{ scale: 0 }}
-                        animate={{ scale: 1 }}
-                        transition={{ type: "spring", stiffness: 500, damping: 30 }}
-                      />
-                    )}
-                  </motion.button>
-                ))}
-              </div>
+            {/* Navigation Items */}
+            <div className="p-4 flex-1 space-y-1.5">
+              {navItems.map((item) => (
+                <button
+                  key={item.name}
+                  type="button"
+                  onClick={() => scrollToSection(item.href, item.id)}
+                  className={`flex items-center gap-3.5 w-full px-4 py-3.5 rounded-xl transition-colors ${
+                    activeSection === item.id
+                      ? 'bg-coffee-light text-coffee-brown font-bold'
+                      : 'text-coffee-dark hover:bg-coffee-light/50 font-semibold'
+                  }`}
+                >
+                  <item.icon className="text-lg shrink-0" />
+                  <span className="text-base">{item.name}</span>
+                  {activeSection === item.id && (
+                    <span className="ml-auto w-2 h-2 bg-coffee-brown rounded-full" />
+                  )}
+                </button>
+              ))}
 
-            </motion.div>
-          </>
+              {isAdminAuthenticated && (
+                <Link
+                  href="/admin/dashboard"
+                  onClick={() => setIsOpen(false)}
+                  className="flex items-center gap-3.5 w-full px-4 py-3.5 rounded-xl bg-coffee-brown text-white font-semibold mt-3"
+                >
+                  <FaCogs className="text-lg shrink-0" />
+                  <span className="text-base">Admin Dashboard</span>
+                </Link>
+              )}
+            </div>
+
+            {/* Social Links Footer */}
+            <div className="p-4 border-t border-coffee-light bg-white/80 flex justify-center gap-3 shrink-0">
+              {socialLinks.map((social) => (
+                <a
+                  key={social.href}
+                  href={social.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={social.label}
+                  className={`w-11 h-11 rounded-xl bg-coffee-light flex items-center justify-center text-coffee-dark transition-colors ${social.color}`}
+                >
+                  <social.icon className="text-lg" />
+                </a>
+              ))}
+            </div>
+          </motion.div>
         )}
       </AnimatePresence>
 
       {/* Backdrop for More Menu */}
-      <AnimatePresence>
-        {showMoreMenu && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-40 lg:block hidden"
-            onClick={() => setShowMoreMenu(false)}
-          />
-        )}
-      </AnimatePresence>
+      {showMoreMenu && (
+        <div
+          className="fixed inset-0 z-40 hidden lg:block"
+          onClick={() => setShowMoreMenu(false)}
+        />
+      )}
     </>
   )
 }

@@ -3,399 +3,352 @@
 import { useState, useEffect } from 'react'
 import { useSession } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
-import { motion, AnimatePresence } from 'framer-motion'
-import * as FaIcons from 'react-icons/fa'
+import {
+  FaUserCog,
+  FaEnvelope,
+  FaLock,
+  FaKey,
+  FaCheckCircle,
+  FaExclamationTriangle,
+  FaSave,
+  FaShieldAlt,
+  FaCalendarAlt,
+  FaUser,
+  FaEye,
+  FaEyeSlash,
+} from 'react-icons/fa'
+import AdminPageHeader from '@/components/admin/AdminPageHeader'
 
 export default function AdminSettings() {
-    const { data: session, status, update } = useSession()
-    const router = useRouter()
+  const { data: session, status, update } = useSession()
+  const router = useRouter()
 
-    const [formData, setFormData] = useState({
-        email: '',
+  const [formData, setFormData] = useState({
+    email: '',
+    currentPassword: '',
+    newPassword: '',
+    confirmPassword: '',
+  })
+  const [showCurrentPassword, setShowCurrentPassword] = useState(false)
+  const [showNewPassword, setShowNewPassword] = useState(false)
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false)
+  const [loading, setLoading] = useState(false)
+  const [notification, setNotification] = useState<{
+    type: 'success' | 'error'
+    message: string
+  } | null>(null)
+
+  useEffect(() => {
+    if (status === 'unauthenticated') {
+      router.push('/login')
+    } else if (session?.user?.email) {
+      setFormData((prev) => ({ ...prev, email: session.user.email || '' }))
+    }
+  }, [status, session, router])
+
+  const handleChange = (field: string, value: string) => {
+    setFormData((prev) => ({ ...prev, [field]: value }))
+    if (notification) setNotification(null)
+  }
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setLoading(true)
+    setNotification(null)
+
+    if (formData.newPassword && formData.newPassword !== formData.confirmPassword) {
+      setNotification({ type: 'error', message: 'New passwords do not match' })
+      setLoading(false)
+      return
+    }
+
+    if (formData.newPassword && formData.newPassword.length < 6) {
+      setNotification({
+        type: 'error',
+        message: 'New password must be at least 6 characters long',
+      })
+      setLoading(false)
+      return
+    }
+
+    try {
+      const res = await fetch('/api/admin/settings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: formData.email,
+          currentPassword: formData.currentPassword,
+          newPassword: formData.newPassword || undefined,
+        }),
+      })
+
+      const data = await res.json()
+      if (!res.ok) {
+        throw new Error(data.error || 'Something went wrong')
+      }
+
+      setNotification({ type: 'success', message: 'Profile updated successfully!' })
+      setFormData((prev) => ({
+        ...prev,
         currentPassword: '',
         newPassword: '',
-        confirmPassword: ''
-    })
-    const [loading, setLoading] = useState(false)
-    const [notification, setNotification] = useState<{ type: 'success' | 'error', message: string } | null>(null)
+        confirmPassword: '',
+      }))
 
-    useEffect(() => {
-        if (status === 'unauthenticated') {
-            router.push('/login')
-        } else if (session?.user?.email) {
-            setFormData(prev => ({ ...prev, email: session.user.email }))
-        }
-    }, [status, session, router])
-
-    const handleChange = (field: string, value: string) => {
-        setFormData(prev => ({ ...prev, [field]: value }))
-        if (notification) setNotification(null)
+      if (formData.email !== session?.user?.email) {
+        await update({ email: formData.email })
+      }
+    } catch (error) {
+      setNotification({
+        type: 'error',
+        message: error instanceof Error ? error.message : 'Something went wrong',
+      })
+    } finally {
+      setLoading(false)
     }
+  }
 
-    const handleSubmit = async (e: React.FormEvent) => {
-        e.preventDefault()
-        setLoading(true)
-        setNotification(null)
-
-        // Validation
-        if (formData.newPassword && formData.newPassword !== formData.confirmPassword) {
-            setNotification({ type: 'error', message: 'New passwords do not match' })
-            setLoading(false)
-            return
-        }
-
-        if (formData.newPassword && formData.newPassword.length < 6) {
-            setNotification({ type: 'error', message: 'New password must be at least 6 characters long' })
-            setLoading(false)
-            return
-        }
-
-        try {
-            const res = await fetch('/api/admin/settings', {
-                method: 'PUT',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({
-                    email: formData.email,
-                    currentPassword: formData.currentPassword,
-                    newPassword: formData.newPassword || undefined
-                }),
-            })
-
-            const data = await res.json()
-
-            if (!res.ok) {
-                throw new Error(data.error || 'Something went wrong')
-            }
-
-            setNotification({ type: 'success', message: 'Profile updated successfully!' })
-
-            setFormData(prev => ({
-                ...prev,
-                currentPassword: '',
-                newPassword: '',
-                confirmPassword: ''
-            }))
-
-            if (formData.email !== session?.user?.email) {
-                await update({ email: formData.email })
-            }
-
-        } catch (error: any) {
-            setNotification({ type: 'error', message: error.message })
-        } finally {
-            setLoading(false)
-        }
-    }
-
-    if (status === 'loading') {
-        return (
-            <div className="min-h-screen flex items-center justify-center bg-linear-to-br from-coffee-light to-amber-50 p-4">
-                <div className="text-center">
-                    <div className="loading loading-spinner loading-lg text-coffee-brown mb-4"></div>
-                    <p className="text-coffee-dark text-lg">Loading Settings...</p>
-                </div>
-            </div>
-        )
-    }
-
+  if (status === 'loading') {
     return (
-        <div className="min-h-screen bg-linear-to-br from-coffee-light to-amber-50 p-3 sm:p-4 lg:p-6 xl:p-8">
-            <div className="max-w-4xl mx-auto">
-                {/* Header */}
-                <motion.div
-                    initial={{ opacity: 0, y: -20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6 sm:mb-8"
+      <div className="min-h-screen flex items-center justify-center bg-linear-to-br from-coffee-light to-amber-50 p-4">
+        <div className="text-center">
+          <div className="loading loading-spinner loading-lg text-coffee-brown mb-4" />
+          <p className="text-coffee-dark text-lg">Loading Settings...</p>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="min-h-screen bg-linear-to-br from-coffee-light to-amber-50 p-3 sm:p-5 lg:p-8">
+      <div className="max-w-4xl mx-auto">
+        <AdminPageHeader
+          title="Admin Settings"
+          subtitle="Manage your account email and password security"
+          icon={<FaUserCog className="text-base sm:text-lg" />}
+        />
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
+          <div className="card bg-white/90 border border-coffee-light shadow-coffee rounded-2xl order-2 lg:order-1">
+            <div className="card-body p-5 sm:p-6">
+              <div className="text-center mb-5">
+                <div className="w-16 h-16 rounded-full bg-coffee-brown text-white text-2xl font-bold flex items-center justify-center mx-auto mb-3">
+                  {session?.user?.name?.charAt(0) || 'A'}
+                </div>
+                <h3 className="text-lg font-bold text-coffee-dark truncate">
+                  {session?.user?.name || 'Admin User'}
+                </h3>
+                <p className="text-coffee-medium text-xs sm:text-sm truncate">
+                  {session?.user?.email}
+                </p>
+              </div>
+
+              <div className="space-y-3">
+                <div className="flex items-center gap-3 p-3 bg-coffee-light/40 rounded-xl">
+                  <FaShieldAlt className="text-coffee-brown shrink-0" />
+                  <div className="min-w-0">
+                    <p className="font-semibold text-coffee-dark text-sm">Admin Access</p>
+                    <p className="text-coffee-medium text-xs">Full system permissions</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-3 p-3 bg-coffee-light/40 rounded-xl">
+                  <FaCalendarAlt className="text-coffee-brown shrink-0" />
+                  <div className="min-w-0">
+                    <p className="font-semibold text-coffee-dark text-sm">Email OTP</p>
+                    <p className="text-coffee-medium text-xs">
+                      Use a real inbox you can access to receive login codes
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="card bg-white/90 border border-coffee-light shadow-coffee rounded-2xl lg:col-span-2 order-1 lg:order-2">
+            <div className="card-body p-5 sm:p-6">
+              <h2 className="text-lg sm:text-xl font-bold text-coffee-dark mb-1 flex items-center gap-2">
+                <FaLock className="text-coffee-brown" />
+                Account &amp; Security
+              </h2>
+              <p className="text-coffee-medium text-xs sm:text-sm mb-5">
+                Update your admin email address and password
+              </p>
+
+              {notification && (
+                <div
+                  className={`alert border mb-5 rounded-xl text-sm ${
+                    notification.type === 'success'
+                      ? 'bg-green-50 border-green-300 text-green-800'
+                      : 'bg-red-50 border-red-300 text-red-800'
+                  }`}
                 >
-                    <div className="flex-1 min-w-0">
-                        <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-coffee-dark mb-2 sm:mb-3 leading-tight">
-                            Admin Settings
-                        </h1>
-                        <p className="text-coffee-medium text-base sm:text-lg leading-relaxed">
-                            Manage your account settings and security preferences
-                        </p>
-                    </div>
-                    <motion.button
-                        whileHover={{ scale: 1.05 }}
-                        whileTap={{ scale: 0.95 }}
-                        onClick={() => router.push('/admin/dashboard')}
-                        className="btn bg-coffee-brown hover:bg-coffee-dark text-white border-none w-full sm:w-auto flex items-center justify-center sm:justify-start text-sm sm:text-base"
-                    >
-                        <FaIcons.FaArrowLeft className="mr-2 shrink-0" />
-                        <span className="truncate">Back to Dashboard</span>
-                    </motion.button>
-                </motion.div>
+                  <div className="flex items-center gap-2">
+                    {notification.type === 'success' ? (
+                      <FaCheckCircle className="text-green-600 shrink-0" />
+                    ) : (
+                      <FaExclamationTriangle className="text-red-600 shrink-0" />
+                    )}
+                    <span className="font-medium">{notification.message}</span>
+                  </div>
+                </div>
+              )}
 
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6 lg:gap-8">
-                    {/* User Profile Card */}
-                    <motion.div
-                        initial={{ opacity: 0, x: -20 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        className="card bg-white/80 backdrop-blur-sm border-2 border-coffee-light shadow-coffee rounded-xl sm:rounded-2xl order-2 lg:order-1"
-                    >
-                        <div className="card-body p-4 sm:p-6 lg:p-8">
-                            <div className="text-center mb-4 sm:mb-6">
-                                <div className="avatar placeholder mb-3 sm:mb-4">
-                                    <div className="bg-coffee-brown text-white rounded-full w-16 h-16 sm:w-20 sm:h-20 text-xl sm:text-2xl font-bold flex items-center justify-center">
-                                        <span>{session?.user?.name?.charAt(0) || 'A'}</span>
-                                    </div>
-                                </div>
-                                <h3 className="text-lg sm:text-xl font-bold text-coffee-dark mb-1 sm:mb-2 truncate">
-                                    {session?.user?.name || 'Admin User'}
-                                </h3>
-                                <p className="text-coffee-medium text-xs sm:text-sm truncate">
-                                    {session?.user?.email}
-                                </p>
-                            </div>
-
-                            <div className="space-y-3 sm:space-y-4">
-                                <div className="flex items-center gap-2 sm:gap-3 p-2 sm:p-3 bg-coffee-light/30 rounded-lg sm:rounded-xl">
-                                    <FaIcons.FaShieldAlt className="text-coffee-brown text-base sm:text-lg shrink-0" />
-                                    <div className="min-w-0">
-                                        <p className="font-semibold text-coffee-dark text-sm sm:text-base truncate">Admin Access</p>
-                                        <p className="text-coffee-medium text-xs sm:text-sm truncate">Full system permissions</p>
-                                    </div>
-                                </div>
-
-                                <div className="flex items-center gap-2 sm:gap-3 p-2 sm:p-3 bg-coffee-light/30 rounded-lg sm:rounded-xl">
-                                    <FaIcons.FaCalendarAlt className="text-coffee-brown text-base sm:text-lg shrink-0" />
-                                    <div className="min-w-0">
-                                        <p className="font-semibold text-coffee-dark text-sm sm:text-base truncate">Last Login</p>
-                                        <p className="text-coffee-medium text-xs sm:text-sm truncate">Recently active</p>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </motion.div>
-
-                    {/* Settings Form */}
-                    <motion.div
-                        initial={{ opacity: 0, y: 20 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        className="card bg-white/80 backdrop-blur-sm border-2 border-coffee-light shadow-coffee rounded-xl sm:rounded-2xl lg:col-span-2 order-1 lg:order-2"
-                    >
-                        <div className="card-body p-4 sm:p-6 lg:p-8">
-                            <h2 className="text-xl sm:text-2xl lg:text-3xl font-bold text-coffee-dark mb-2 flex items-center gap-2 sm:gap-3">
-                                <FaIcons.FaUserCog className="text-coffee-brown text-lg sm:text-xl lg:text-2xl" />
-                                Account Settings
-                            </h2>
-                            <p className="text-coffee-medium text-sm sm:text-base mb-4 sm:mb-6">
-                                Update your email address and manage password security
-                            </p>
-
-                            {/* Notification */}
-                            <AnimatePresence>
-                                {notification && (
-                                    <motion.div
-                                        initial={{ opacity: 0, y: -10 }}
-                                        animate={{ opacity: 1, y: 0 }}
-                                        exit={{ opacity: 0, y: -10 }}
-                                        className={`alert backdrop-blur-sm border-2 ${notification.type === 'success'
-                                                ? 'bg-green-500/20 border-green-400/30 text-green-800'
-                                                : 'bg-red-500/20 border-red-400/30 text-red-800'
-                                            } mb-4 sm:mb-6 rounded-lg sm:rounded-xl`}
-                                    >
-                                        <div className="flex items-center gap-2 sm:gap-3">
-                                            {notification.type === 'success' ? (
-                                                <FaIcons.FaCheckCircle className="text-lg sm:text-xl text-green-600 shrink-0" />
-                                            ) : (
-                                                <FaIcons.FaExclamationTriangle className="text-lg sm:text-xl text-red-600 shrink-0" />
-                                            )}
-                                            <span className="font-semibold text-sm sm:text-base">{notification.message}</span>
-                                        </div>
-                                    </motion.div>
-                                )}
-                            </AnimatePresence>
-
-                            <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6">
-                                {/* Email Section */}
-                                <div>
-                                    <h3 className="text-base sm:text-lg font-bold text-coffee-dark mb-3 sm:mb-4 flex items-center gap-1 sm:gap-2">
-                                        <FaIcons.FaEnvelope className="text-coffee-brown text-sm sm:text-base" />
-                                        Email Address
-                                    </h3>
-                                    <div className="form-control">
-                                        <label className="label p-0 mb-2 sm:mb-3">
-                                            <span className="label-text text-coffee-dark font-semibold text-sm sm:text-base">Email Address *</span>
-                                        </label>
-                                        <div className="relative">
-                                            <FaIcons.FaUser className="absolute left-3 sm:left-4 top-1/2 transform -translate-y-1/2 text-coffee-medium z-10 text-sm sm:text-base" />
-                                            <input
-                                                type="email"
-                                                value={formData.email}
-                                                onChange={(e) => handleChange('email', e.target.value)}
-                                                className="input input-bordered w-full pl-9 sm:pl-12 bg-white/50 backdrop-blur-sm border-coffee-light text-sm sm:text-base rounded-lg sm:rounded-xl focus:border-coffee-brown focus:ring-2 focus:ring-coffee-brown/20"
-                                                required
-                                            />
-                                        </div>
-                                    </div>
-                                </div>
-
-                                {/* Security Section */}
-                                <div>
-                                    <h3 className="text-base sm:text-lg font-bold text-coffee-dark mb-3 sm:mb-4 flex items-center gap-1 sm:gap-2">
-                                        <FaIcons.FaLock className="text-coffee-brown text-sm sm:text-base" />
-                                        Security Settings
-                                    </h3>
-
-                                    {/* Current Password */}
-                                    <div className="form-control mb-3 sm:mb-4">
-                                        <label className="label p-0 mb-2 sm:mb-3">
-                                            <span className="label-text text-coffee-dark font-semibold text-sm sm:text-base">Current Password *</span>
-                                        </label>
-                                        <div className="relative">
-                                            <FaIcons.FaLock className="absolute left-3 sm:left-4 top-1/2 transform -translate-y-1/2 text-coffee-medium z-10 text-sm sm:text-base" />
-                                            <input
-                                                type="password"
-                                                value={formData.currentPassword}
-                                                onChange={(e) => handleChange('currentPassword', e.target.value)}
-                                                className="input input-bordered w-full pl-9 sm:pl-12 bg-white/50 backdrop-blur-sm border-coffee-light text-sm sm:text-base rounded-lg sm:rounded-xl focus:border-coffee-brown focus:ring-2 focus:ring-coffee-brown/20"
-                                                placeholder="Enter your current password"
-                                                required
-                                            />
-                                        </div>
-                                        <label className="label p-0 mt-1 sm:mt-2">
-                                            <span className="label-text-alt text-coffee-light text-xs sm:text-sm">
-                                                Required to save any changes
-                                            </span>
-                                        </label>
-                                    </div>
-
-                                    {/* New Password */}
-                                    <div className="form-control mb-3 sm:mb-4">
-                                        <label className="label p-0 mb-2 sm:mb-3">
-                                            <span className="label-text text-coffee-dark font-semibold text-sm sm:text-base">New Password</span>
-                                        </label>
-                                        <div className="relative">
-                                            <FaIcons.FaKey className="absolute left-3 sm:left-4 top-1/2 transform -translate-y-1/2 text-coffee-medium z-10 text-sm sm:text-base" />
-                                            <input
-                                                type="password"
-                                                value={formData.newPassword}
-                                                onChange={(e) => handleChange('newPassword', e.target.value)}
-                                                className="input input-bordered w-full pl-9 sm:pl-12 bg-white/50 backdrop-blur-sm border-coffee-light text-sm sm:text-base rounded-lg sm:rounded-xl focus:border-coffee-brown focus:ring-2 focus:ring-coffee-brown/20"
-                                                placeholder="Leave blank to keep current password"
-                                                minLength={6}
-                                            />
-                                        </div>
-                                        <label className="label p-0 mt-1 sm:mt-2">
-                                            <span className="label-text-alt text-coffee-light text-xs sm:text-sm">
-                                                Minimum 6 characters
-                                            </span>
-                                        </label>
-                                    </div>
-
-                                    {/* Confirm New Password */}
-                                    {formData.newPassword && (
-                                        <div className="form-control">
-                                            <label className="label p-0 mb-2 sm:mb-3">
-                                                <span className="label-text text-coffee-dark font-semibold text-sm sm:text-base">Confirm New Password *</span>
-                                            </label>
-                                            <div className="relative">
-                                                <FaIcons.FaCheckCircle className="absolute left-3 sm:left-4 top-1/2 transform -translate-y-1/2 text-coffee-medium z-10 text-sm sm:text-base" />
-                                                <input
-                                                    type="password"
-                                                    value={formData.confirmPassword}
-                                                    onChange={(e) => handleChange('confirmPassword', e.target.value)}
-                                                    className="input input-bordered w-full pl-9 sm:pl-12 bg-white/50 backdrop-blur-sm border-coffee-light text-sm sm:text-base rounded-lg sm:rounded-xl focus:border-coffee-brown focus:ring-2 focus:ring-coffee-brown/20"
-                                                    placeholder="Confirm your new password"
-                                                    required={!!formData.newPassword}
-                                                />
-                                            </div>
-                                        </div>
-                                    )}
-                                </div>
-
-                                {/* Password Strength Indicator */}
-                                {formData.newPassword && (
-                                    <div className="bg-coffee-light/30 p-3 sm:p-4 rounded-lg sm:rounded-xl border border-coffee-light">
-                                        <h4 className="font-semibold text-coffee-dark text-sm sm:text-base mb-1 sm:mb-2">Password Strength</h4>
-                                        <div className="w-full bg-gray-200 rounded-full h-1.5 sm:h-2 mb-1 sm:mb-2">
-                                            <div
-                                                className={`h-1.5 sm:h-2 rounded-full transition-all duration-500 ${formData.newPassword.length >= 8 ? 'bg-green-500' :
-                                                        formData.newPassword.length >= 6 ? 'bg-yellow-500' : 'bg-red-500'
-                                                    }`}
-                                                style={{ width: `${Math.min((formData.newPassword.length / 12) * 100, 100)}%` }}
-                                            />
-                                        </div>
-                                        <p className="text-xs sm:text-sm text-coffee-medium">
-                                            {formData.newPassword.length >= 8 ? 'Strong password' :
-                                                formData.newPassword.length >= 6 ? 'Medium strength' : 'Weak password'}
-                                        </p>
-                                    </div>
-                                )}
-
-                                {/* Submit Button */}
-                                <motion.button
-                                    type="submit"
-                                    whileHover={{ scale: 1.02 }}
-                                    whileTap={{ scale: 0.98 }}
-                                    disabled={loading}
-                                    className="btn w-full bg-coffee-brown hover:bg-coffee-dark border-none text-white text-sm sm:text-base py-3 sm:py-4 rounded-lg sm:rounded-xl disabled:bg-coffee-medium transition-all duration-300"
-                                >
-                                    {loading ? (
-                                        <div className="flex items-center gap-2 sm:gap-3 justify-center">
-                                            <div className="loading loading-spinner loading-xs sm:loading-sm"></div>
-                                            <span className="truncate">Saving Changes...</span>
-                                        </div>
-                                    ) : (
-                                        <div className="flex items-center gap-2 sm:gap-3 justify-center">
-                                            <FaIcons.FaSave className="shrink-0" />
-                                            <span className="truncate">Save Changes</span>
-                                        </div>
-                                    )}
-                                </motion.button>
-                            </form>
-                        </div>
-                    </motion.div>
+              <form onSubmit={handleSubmit} className="space-y-4">
+                <div className="form-control">
+                  <label className="label py-1">
+                    <span className="label-text text-coffee-dark font-semibold text-sm flex items-center gap-1.5">
+                      <FaEnvelope className="text-coffee-brown text-xs" />
+                      Email Address *
+                    </span>
+                  </label>
+                  <div className="relative">
+                    <FaUser className="absolute left-3.5 top-1/2 -translate-y-1/2 text-coffee-medium z-10 text-sm" />
+                    <input
+                      type="email"
+                      value={formData.email}
+                      onChange={(e) => handleChange('email', e.target.value)}
+                      className="input input-bordered w-full pl-10 bg-coffee-light/30 border-coffee-medium/50 text-coffee-dark rounded-xl"
+                      required
+                    />
+                  </div>
                 </div>
 
-                {/* Additional Security Info */}
-                <motion.div
-                    initial={{ opacity: 0, y: 30 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 0.4 }}
-                    className="card bg-white/80 backdrop-blur-sm border-2 border-coffee-light shadow-coffee rounded-xl sm:rounded-2xl mt-6 sm:mt-8"
-                >
-                    <div className="card-body p-4 sm:p-6 lg:p-8">
-                        <h3 className="text-lg sm:text-xl font-bold text-coffee-dark mb-3 sm:mb-4 flex items-center gap-2 sm:gap-3">
-                            <FaIcons.FaShieldAlt className="text-coffee-brown text-base sm:text-lg" />
-                            Security Recommendations
-                        </h3>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 lg:gap-6">
-                            <div className="flex items-start gap-2 sm:gap-3">
-                                <FaIcons.FaCheckCircle className="text-green-500 text-base sm:text-lg mt-0.5 sm:mt-1 shrink-0" />
-                                <div className="min-w-0">
-                                    <p className="font-semibold text-coffee-dark text-sm sm:text-base">Use a strong password</p>
-                                    <p className="text-coffee-medium text-xs sm:text-sm">Include uppercase, lowercase, numbers, and symbols</p>
-                                </div>
-                            </div>
-                            <div className="flex items-start gap-2 sm:gap-3">
-                                <FaIcons.FaCheckCircle className="text-green-500 text-base sm:text-lg mt-0.5 sm:mt-1 shrink-0" />
-                                <div className="min-w-0">
-                                    <p className="font-semibold text-coffee-dark text-sm sm:text-base">Update regularly</p>
-                                    <p className="text-coffee-medium text-xs sm:text-sm">Change your password every 3-6 months</p>
-                                </div>
-                            </div>
-                            <div className="flex items-start gap-2 sm:gap-3">
-                                <FaIcons.FaCheckCircle className="text-green-500 text-base sm:text-lg mt-0.5 sm:mt-1 shrink-0" />
-                                <div className="min-w-0">
-                                    <p className="font-semibold text-coffee-dark text-sm sm:text-base">Keep it unique</p>
-                                    <p className="text-coffee-medium text-xs sm:text-sm">Don't reuse passwords across different services</p>
-                                </div>
-                            </div>
-                            <div className="flex items-start gap-2 sm:gap-3">
-                                <FaIcons.FaCheckCircle className="text-green-500 text-base sm:text-lg mt-0.5 sm:mt-1 shrink-0" />
-                                <div className="min-w-0">
-                                    <p className="font-semibold text-coffee-dark text-sm sm:text-base">Secure connection</p>
-                                    <p className="text-coffee-medium text-xs sm:text-sm">Always use HTTPS and secure networks</p>
-                                </div>
-                            </div>
-                        </div>
+                <div className="form-control">
+                  <label className="label py-1">
+                    <span className="label-text text-coffee-dark font-semibold text-sm">
+                      Current Password *
+                    </span>
+                  </label>
+                  <div className="relative">
+                    <FaLock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-coffee-medium z-10 text-sm" />
+                    <input
+                      type={showCurrentPassword ? 'text' : 'password'}
+                      autoComplete="current-password"
+                      value={formData.currentPassword}
+                      onChange={(e) => handleChange('currentPassword', e.target.value)}
+                      className="input input-bordered w-full pl-10 pr-10 bg-coffee-light/30 border-coffee-medium/50 text-coffee-dark rounded-xl"
+                      placeholder="Enter your current password"
+                      required
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowCurrentPassword((v) => !v)}
+                      aria-label={showCurrentPassword ? 'Hide current password' : 'Show current password'}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-coffee-medium hover:text-coffee-dark p-1"
+                    >
+                      {showCurrentPassword ? <FaEyeSlash /> : <FaEye />}
+                    </button>
+                  </div>
+                  <p className="text-xs text-coffee-medium mt-1">Required to save any changes</p>
+                </div>
+
+                <div className="form-control">
+                  <label className="label py-1">
+                    <span className="label-text text-coffee-dark font-semibold text-sm">
+                      New Password
+                    </span>
+                  </label>
+                  <div className="relative">
+                    <FaKey className="absolute left-3.5 top-1/2 -translate-y-1/2 text-coffee-medium z-10 text-sm" />
+                    <input
+                      type={showNewPassword ? 'text' : 'password'}
+                      autoComplete="new-password"
+                      value={formData.newPassword}
+                      onChange={(e) => handleChange('newPassword', e.target.value)}
+                      className="input input-bordered w-full pl-10 pr-10 bg-coffee-light/30 border-coffee-medium/50 text-coffee-dark rounded-xl"
+                      placeholder="Leave blank to keep current password"
+                      minLength={6}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowNewPassword((v) => !v)}
+                      aria-label={showNewPassword ? 'Hide new password' : 'Show new password'}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-coffee-medium hover:text-coffee-dark p-1"
+                    >
+                      {showNewPassword ? <FaEyeSlash /> : <FaEye />}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="form-control">
+                  <label className="label py-1">
+                    <span className="label-text text-coffee-dark font-semibold text-sm">
+                      Confirm New Password {formData.newPassword ? '*' : ''}
+                    </span>
+                  </label>
+                  <div className="relative">
+                    <FaCheckCircle className="absolute left-3.5 top-1/2 -translate-y-1/2 text-coffee-medium z-10 text-sm" />
+                    <input
+                      type={showConfirmPassword ? 'text' : 'password'}
+                      autoComplete="new-password"
+                      value={formData.confirmPassword}
+                      onChange={(e) => handleChange('confirmPassword', e.target.value)}
+                      className="input input-bordered w-full pl-10 pr-10 bg-coffee-light/30 border-coffee-medium/50 text-coffee-dark rounded-xl"
+                      placeholder="Confirm your new password"
+                      required={Boolean(formData.newPassword)}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowConfirmPassword((v) => !v)}
+                      aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-coffee-medium hover:text-coffee-dark p-1"
+                    >
+                      {showConfirmPassword ? <FaEyeSlash /> : <FaEye />}
+                    </button>
+                  </div>
+                </div>
+
+                {formData.newPassword && (
+                  <div className="bg-coffee-light/40 p-3 rounded-xl border border-coffee-light">
+                    <div className="flex justify-between text-xs mb-1">
+                      <span className="font-semibold text-coffee-dark">Password Strength</span>
+                      <span className="text-coffee-medium">
+                        {formData.newPassword.length >= 8
+                          ? 'Strong'
+                          : formData.newPassword.length >= 6
+                          ? 'Medium'
+                          : 'Weak'}
+                      </span>
                     </div>
-                </motion.div>
+                    <div className="w-full bg-gray-200 rounded-full h-1.5">
+                      <div
+                        className={`h-1.5 rounded-full transition-all ${
+                          formData.newPassword.length >= 8
+                            ? 'bg-green-500'
+                            : formData.newPassword.length >= 6
+                            ? 'bg-yellow-500'
+                            : 'bg-red-500'
+                        }`}
+                        style={{
+                          width: `${Math.min((formData.newPassword.length / 12) * 100, 100)}%`,
+                        }}
+                      />
+                    </div>
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="btn w-full bg-coffee-brown hover:bg-coffee-dark border-none text-white rounded-xl mt-2"
+                >
+                  {loading ? (
+                    <span className="flex items-center gap-2">
+                      <span className="loading loading-spinner loading-sm" />
+                      Saving Changes...
+                    </span>
+                  ) : (
+                    <span className="flex items-center gap-2">
+                      <FaSave />
+                      Save Changes
+                    </span>
+                  )}
+                </button>
+              </form>
             </div>
+          </div>
         </div>
-    )
+      </div>
+    </div>
+  )
 }

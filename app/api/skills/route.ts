@@ -3,12 +3,13 @@ import { getServerSession } from 'next-auth'
 import dbConnect from '@/lib/dbConnect'
 import Skill from '@/models/Skill'
 import { authOptions } from '../auth/[...nextauth]/route'
+import { PUBLIC_CACHE_HEADERS, PRIVATE_NO_STORE_HEADERS } from '@/lib/security'
 
 export async function GET() {
   try {
     await dbConnect()
-    const skills = await Skill.find().sort({ order: 1, name: 1 })
-    return NextResponse.json(skills)
+    const skills = await Skill.find().sort({ order: 1, name: 1 }).limit(100).lean()
+    return NextResponse.json(skills, { headers: PUBLIC_CACHE_HEADERS })
   } catch (error) {
     console.error('Error fetching skills:', error)
     return NextResponse.json(
@@ -22,32 +23,43 @@ export async function POST(request: NextRequest) {
   try {
     const session = await getServerSession(authOptions)
     if (!session) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+      return NextResponse.json(
+        { error: 'Unauthorized' },
+        { status: 401, headers: PRIVATE_NO_STORE_HEADERS }
+      )
     }
 
     await dbConnect()
     const body = await request.json()
-    
-    // Validate required fields
-    if (!body.name) {
+    const name = typeof body?.name === 'string' ? body.name.trim() : ''
+    const order =
+      typeof body?.order === 'number' && Number.isFinite(body.order) && body.order >= 0
+        ? Math.floor(body.order)
+        : 0
+    const icon =
+      typeof body?.icon === 'string' && /^[A-Za-z0-9]+$/.test(body.icon.trim())
+        ? body.icon.trim()
+        : 'FaCoffee'
+
+    if (!name) {
       return NextResponse.json(
         { error: 'Skill name is required' },
-        { status: 400 }
+        { status: 400, headers: PRIVATE_NO_STORE_HEADERS }
       )
     }
 
     const skill = await Skill.create({
-      name: body.name,
-      order: body.order || 0,
-      icon: body.icon || 'FaCoffee'
+      name: name.slice(0, 100),
+      order,
+      icon,
     })
-    
-    return NextResponse.json(skill, { status: 201 })
+
+    return NextResponse.json(skill, { status: 201, headers: PRIVATE_NO_STORE_HEADERS })
   } catch (error) {
     console.error('Error creating skill:', error)
     return NextResponse.json(
       { error: 'Failed to create skill' },
-      { status: 500 }
+      { status: 500, headers: PRIVATE_NO_STORE_HEADERS }
     )
   }
 }

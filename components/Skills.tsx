@@ -75,11 +75,20 @@ export default function Skills() {
 
   if (isLoading) {
     return (
-      <section className="py-20 bg-linear-to-br from-coffee-light to-amber-50">
-        <div className="container mx-auto px-4">
-          <div className="text-center">
-            <div className="loading loading-spinner loading-lg text-coffee-brown mb-4"></div>
-            <p className="text-coffee-dark text-lg">Loading Skills...</p>
+      <section className="py-20 bg-linear-to-br from-white to-amber-50">
+        <div className="container mx-auto px-4 animate-pulse">
+          <div className="flex flex-col items-center mb-14 gap-3">
+            <div className="w-20 h-20 rounded-full bg-coffee-medium/25" />
+            <div className="h-10 w-64 rounded-xl bg-coffee-medium/25" />
+            <div className="h-4 w-80 max-w-full rounded bg-coffee-medium/20" />
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="h-52 rounded-2xl bg-white/80 border-2 border-coffee-light p-8 flex flex-col items-center justify-center gap-4">
+                <div className="w-16 h-16 rounded-2xl bg-coffee-medium/25" />
+                <div className="h-5 w-32 rounded bg-coffee-medium/20" />
+              </div>
+            ))}
           </div>
         </div>
       </section>
